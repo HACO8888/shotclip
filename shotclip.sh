@@ -6,9 +6,8 @@ cd "$(dirname "$0")"
 LABEL=tw.haco.shotclip
 APP="$HOME/Applications/ShotClip.app"
 BIN="$APP/Contents/MacOS/shotclip"
-PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
+OLD_PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 LOG="$HOME/Library/Logs/shotclip.log"
-DOMAIN="gui/$(id -u)"
 
 _SC_GREEN='\033[0;32m' _SC_RED='\033[0;31m' _SC_CYAN='\033[0;36m' _SC_BLUE='\033[0;34m' _SC_NC='\033[0m'
 log_info()    { echo -e "${_SC_CYAN}[i]${_SC_NC} $1"; }
@@ -19,7 +18,7 @@ usage() {
   cat <<EOF
 用法：./shotclip.sh <指令>
 
-  install         編譯、安裝並設定登入時自動啟動（更新程式後也用這個）
+  install         從原始碼編譯、安裝並打開（更新程式後也用這個）
   uninstall       停止並移除
   status          查看是否執行中，以及最近的紀錄
   thumbnail off   關閉右下角縮圖，截圖後幾乎立刻進剪貼簿
@@ -27,15 +26,22 @@ usage() {
 EOF
 }
 
-running() { launchctl print "$DOMAIN/$LABEL" 2>/dev/null | grep -q 'state = running'; }
+PROCESS="ShotClip.app/Contents/MacOS/shotclip"
+running() { pgrep -f "$PROCESS" >/dev/null; }
 
 stop() {
-  launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || return 0
-  # bootout 會提早返回，等服務真的移除才能重新載入
+  # 1.0.0 是用 LaunchAgent 啟動的，要先移除，否則會重複啟動
+  if [[ -f "$OLD_PLIST" ]]; then
+    launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+    rm -f "$OLD_PLIST"
+  fi
+  pkill -f "$PROCESS" 2>/dev/null || return 0
   for _ in {1..50}; do
-    launchctl print "$DOMAIN/$LABEL" >/dev/null 2>&1 || return 0
+    running || return 0
     sleep 0.1
   done
+  log_error "無法結束執行中的 ShotClip"
+  return 1
 }
 
 install() {
@@ -45,8 +51,9 @@ install() {
   swiftc -O main.swift -o "$build/shotclip"
 
   stop
-  mkdir -p "$APP/Contents/MacOS" "$(dirname "$PLIST")" "$(dirname "$LOG")"
+  mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
   cp Info.plist "$APP/Contents/Info.plist"
+  cp assets/AppIcon.icns "$APP/Contents/Resources/"
   mv "$build/shotclip" "$BIN"
   rmdir "$build"
 
@@ -54,22 +61,7 @@ install() {
   identity=$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')
   codesign --force --sign "${identity:--}" "$APP" 2>/dev/null || codesign --force --sign - "$APP"
 
-  cat >"$PLIST" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key><string>$LABEL</string>
-  <key>ProgramArguments</key><array><string>$BIN</string></array>
-  <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
-  <key>ProcessType</key><string>Interactive</string>
-  <key>StandardOutPath</key><string>$LOG</string>
-  <key>StandardErrorPath</key><string>$LOG</string>
-</dict>
-</plist>
-EOF
-  launchctl bootstrap "$DOMAIN" "$PLIST"
+  open "$APP"
   sleep 1
   running || { log_error "啟動失敗，請看 $LOG"; return 1; }
   log_success "已安裝並啟動，選單列會出現 ShotClip 圖示"
@@ -78,8 +70,10 @@ EOF
 
 uninstall() {
   stop
+  [[ -x "$BIN" ]] && "$BIN" --unregister >/dev/null
   rm -rf "$APP"
-  rm -f "$PLIST" "$LOG"
+  rm -f "$LOG"
+  defaults delete "$LABEL" 2>/dev/null || true
   log_success "已移除（縮圖設定不變，要恢復請執行 $0 thumbnail on）"
 }
 

@@ -6,9 +6,8 @@
 import AppKit
 import CoreServices
 import ImageIO
+import ServiceManagement
 import UniformTypeIdentifiers
-
-setvbuf(stdout, nil, _IOLBF, 0)
 
 func log(_ message: String) {
     print("\(Date().formatted(.iso8601)) \(message)")
@@ -133,12 +132,50 @@ final class Watcher {
     }
 }
 
+func setLoginItem(_ enabled: Bool) {
+    do {
+        if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        log("登入時自動啟動：\(enabled ? "開啟" : "關閉")")
+    } catch {
+        log("無法變更登入時自動啟動：\(error.localizedDescription)")
+    }
+}
+
+/// 以 App 執行時的啟動檢查。測試直接執行程式，不會經過這裡。
+func prepareApp() {
+    let bundle = Bundle.main
+    let others = NSRunningApplication.runningApplications(withBundleIdentifier: bundle.bundleIdentifier ?? "")
+        .filter { $0.processIdentifier != getpid() }
+    guard others.isEmpty else { exit(0) }
+
+    // 直接從 dmg 或下載資料夾打開時，路徑是暫時的，登入時會找不到 App。
+    if bundle.bundlePath.hasPrefix("/Volumes/") || bundle.bundlePath.contains("/AppTranslocation/") {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "請先把 ShotClip 拖到「應用程式」資料夾"
+        alert.informativeText = "移過去之後再打開一次就可以了。"
+        alert.addButton(withTitle: "好")
+        alert.runModal()
+        exit(0)
+    }
+
+    freopen(NSHomeDirectory() + "/Library/Logs/shotclip.log", "a", stdout)
+    setvbuf(stdout, nil, _IOLBF, 0)
+
+    // 只在第一次啟動時設定，之後尊重使用者的選擇
+    if !UserDefaults.standard.bool(forKey: "didSetLoginItem") {
+        setLoginItem(true)
+        UserDefaults.standard.set(true, forKey: "didSetLoginItem")
+    }
+}
+
 /// 選單列圖示，讓使用者選擇要不要保留 macOS 的截圖縮圖。
 final class StatusMenu: NSObject, NSMenuDelegate {
     private static let domain = "com.apple.screencapture" as CFString
     private static let key = "show-thumbnail" as CFString
 
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let login = NSMenuItem(title: "登入時自動啟動", action: #selector(toggleLogin), keyEquivalent: "")
     private let instant = NSMenuItem(title: "立即複製（不顯示縮圖）", action: #selector(hideThumbnail), keyEquivalent: "")
     private let delayed = NSMenuItem(title: "顯示縮圖（約 5 秒後才複製）", action: #selector(showThumbnail), keyEquivalent: "")
 
@@ -152,6 +189,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(instant)
         menu.addItem(delayed)
         menu.addItem(.separator())
+        menu.addItem(login)
         menu.addItem(NSMenuItem(title: "結束 ShotClip", action: #selector(quit), keyEquivalent: "q"))
         for item in menu.items where item.action != nil { item.target = self }
         statusItem.menu = menu
@@ -164,10 +202,16 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         let shows = CFPreferencesCopyAppValue(Self.key, Self.domain) as? Bool ?? true
         instant.state = shows ? .off : .on
         delayed.state = shows ? .on : .off
+        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
     }
 
     @objc private func hideThumbnail() { setThumbnail(false) }
     @objc private func showThumbnail() { setThumbnail(true) }
+    @objc private func toggleLogin() {
+        setLoginItem(SMAppService.mainApp.status != .enabled)
+        // 使用者曾在系統設定關掉時，只能由使用者自己在那裡重新打開
+        if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+    }
     @objc private func quit() { NSApp.terminate(nil) }
 
     private func setThumbnail(_ shows: Bool) {
@@ -177,6 +221,16 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 }
 
+setvbuf(stdout, nil, _IOLBF, 0)
+if CommandLine.arguments.contains("--unregister") {
+    setLoginItem(false)
+    exit(0)
+}
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)
+let isTesting = option("--watch") != nil
+if !isTesting { prepareApp() }
+
 let watcher = Watcher(
     folder: option("--watch") ?? screenshotFolder(),
     pasteboard: option("--pasteboard").map { NSPasteboard(name: .init($0)) } ?? .general)
@@ -184,8 +238,6 @@ guard watcher.start() else {
     log("無法啟動檔案監看")
     exit(1)
 }
-let app = NSApplication.shared
-app.setActivationPolicy(.accessory)
 // 測試時會同時開好幾個，不需要圖示
-let statusMenu = option("--watch") == nil ? StatusMenu() : nil
+let statusMenu = isTesting ? nil : StatusMenu()
 app.run()
