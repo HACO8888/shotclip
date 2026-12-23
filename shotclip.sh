@@ -62,7 +62,7 @@ install() {
   <key>Label</key><string>$LABEL</string>
   <key>ProgramArguments</key><array><string>$BIN</string></array>
   <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
   <key>ProcessType</key><string>Interactive</string>
   <key>StandardOutPath</key><string>$LOG</string>
   <key>StandardErrorPath</key><string>$LOG</string>
@@ -72,7 +72,7 @@ EOF
   launchctl bootstrap "$DOMAIN" "$PLIST"
   sleep 1
   running || { log_error "啟動失敗，請看 $LOG"; return 1; }
-  log_success "已安裝並啟動"
+  log_success "已安裝並啟動，選單列會出現 ShotClip 圖示"
   log_info "如果系統詢問是否允許 ShotClip 取用桌面，請按「允許」"
 }
 

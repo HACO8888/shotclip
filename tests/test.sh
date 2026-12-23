@@ -28,8 +28,8 @@ JS
 
 start() { # 案例名稱
   DIR="$WORK/$1" PB="shotclip-test-$$-$1"
-  mkdir -p "$DIR" "$DIR.drag"
-  "$BIN" --watch "$DIR" --drag "$DIR.drag" --pasteboard "$PB" >"$WORK/$1.log" 2>&1 &
+  mkdir -p "$DIR"
+  "$BIN" --watch "$DIR" --pasteboard "$PB" >"$WORK/$1.log" 2>&1 &
   sleep 1
 }
 copies() { grep -c 已複製 "$WORK/$1.log"; }
@@ -69,14 +69,14 @@ slow_write_is_copied_whole() {
   sleep 1.5
   [[ $(copies slow) == 1 && "$(clip "$PB" | cut -d' ' -f2)" == "$(base64 -i "$WORK/shot.png")" ]]
 }
-dragged_thumbnail_is_copied() {
-  start drag; mkdir "$DIR.drag/NSIRD_screencaptureui_x"
-  cp "$WORK/shot.png" "$DIR.drag/NSIRD_screencaptureui_x/dragged.png"; sleep 1.5
-  grep -q '已複製：dragged.png' "$WORK/drag.log"
+unreadable_screenshot_is_logged() {
+  start unreadable; cp "$WORK/shot.png" "$WORK/locked.png"; chmod 000 "$WORK/locked.png"
+  mv "$WORK/locked.png" "$DIR/a.png"; sleep 3.5
+  [[ $(copies unreadable) == 0 ]] && grep -q '無法讀取截圖：a.png' "$WORK/unreadable.log"
 }
 
 cases=(png_is_copied_unchanged jpg_becomes_png ordinary_image_is_ignored old_screenshot_is_ignored
-  rename_does_not_copy_again slow_write_is_copied_whole dragged_thumbnail_is_copied)
+  rename_does_not_copy_again slow_write_is_copied_whole unreadable_screenshot_is_logged)
 pids=()
 for c in "${cases[@]}"; do "$c" & pids+=($!); done
 failed=0
