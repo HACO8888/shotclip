@@ -49,14 +49,26 @@ final class Watcher {
         self.pasteboard = pasteboard
     }
 
-    func start() -> Bool {
-        // 先讀一次資料夾，讓系統在啟動時就跳出權限詢問，而不是等到第一次截圖。
-        do {
-            _ = try FileManager.default.contentsOfDirectory(atPath: folder)
-        } catch {
-            log("Cannot read \(folder): \(error.localizedDescription)")
+    /// 先讀一次資料夾，讓系統在啟動時就詢問權限，而不是等到第一次截圖。
+    /// 使用者回應前讀取會一直卡住，所以在背景進行，選單列圖示才能馬上出現。
+    func start() {
+        DispatchQueue.global().async { [self] in
+            do {
+                _ = try FileManager.default.contentsOfDirectory(atPath: folder)
+            } catch {
+                log("Cannot read \(folder): \(error.localizedDescription)")
+            }
+            DispatchQueue.main.async { [self] in
+                guard startStream() else {
+                    log("Cannot start watching files")
+                    exit(1)
+                }
+                log("Watching: \(folder)")
+            }
         }
+    }
 
+    private func startStream() -> Bool {
         var context = FSEventStreamContext()
         context.info = Unmanaged.passUnretained(self).toOpaque()
         let callback: FSEventStreamCallback = { _, info, _, paths, _, _ in
@@ -72,9 +84,7 @@ final class Watcher {
         else { return false }
         self.stream = stream
         FSEventStreamSetDispatchQueue(stream, .main)
-        guard FSEventStreamStart(stream) else { return false }
-        log("Watching: \(folder)")
-        return true
+        return FSEventStreamStart(stream)
     }
 
     private func isCandidate(_ path: String) -> Bool {
@@ -238,10 +248,7 @@ if !isTesting { prepareApp() }
 let watcher = Watcher(
     folder: option("--watch") ?? screenshotFolder(),
     pasteboard: option("--pasteboard").map { NSPasteboard(name: .init($0)) } ?? .general)
-guard watcher.start() else {
-    log("Cannot start watching files")
-    exit(1)
-}
+watcher.start()
 // 測試時會同時開好幾個，不需要圖示
 let statusMenu = isTesting ? nil : StatusMenu()
 app.run()
