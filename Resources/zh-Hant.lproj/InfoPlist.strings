@@ -1,0 +1,3 @@
+"NSDesktopFolderUsageDescription" = "讀取剛存到桌面的截圖，並複製到剪貼簿。";
+"NSDocumentsFolderUsageDescription" = "讀取剛存到文件夾的截圖，並複製到剪貼簿。";
+"NSDownloadsFolderUsageDescription" = "讀取剛存到下載項目的截圖，並複製到剪貼簿。";

@@ -28,7 +28,7 @@ log_info "編譯 arm64 和 x86_64..."
 rm -rf "$OUT"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp Info.plist "$APP/Contents/"
-cp assets/AppIcon.icns "$APP/Contents/Resources/"
+cp -R assets/AppIcon.icns Resources/*.lproj "$APP/Contents/Resources/"
 swiftc -O -target "arm64-apple-macos$MIN" main.swift -o "$OUT/arm64" &
 arm=$!
 swiftc -O -target "x86_64-apple-macos$MIN" main.swift -o "$OUT/x86_64" &

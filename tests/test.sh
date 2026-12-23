@@ -32,7 +32,7 @@ start() { # 案例名稱
   "$BIN" --watch "$DIR" --pasteboard "$PB" >"$WORK/$1.log" 2>&1 &
   sleep 1
 }
-copies() { grep -c 已複製 "$WORK/$1.log"; }
+copies() { grep -c Copied: "$WORK/$1.log"; }
 
 png_is_copied_unchanged() {
   start png; cp "$WORK/shot.png" "$DIR/a.png"; sleep 1.5
@@ -72,11 +72,22 @@ slow_write_is_copied_whole() {
 unreadable_screenshot_is_logged() {
   start unreadable; cp "$WORK/shot.png" "$WORK/locked.png"; chmod 000 "$WORK/locked.png"
   mv "$WORK/locked.png" "$DIR/a.png"; sleep 3.5
-  [[ $(copies unreadable) == 0 ]] && grep -q '無法讀取截圖：a.png' "$WORK/unreadable.log"
+  [[ $(copies unreadable) == 0 ]] && grep -q 'Cannot read screenshot: a.png' "$WORK/unreadable.log"
+}
+
+every_string_is_translated() {
+  local key keys
+  keys=$(grep -oE 'L\("[^"]+"\)' main.swift | sed 's/^L("//; s/")$//')
+  [[ -n "$keys" ]] || return 1
+  while IFS= read -r key; do
+    grep -qF "\"$key\" = " Resources/zh-Hant.lproj/Localizable.strings || { echo "缺少翻譯：$key"; return 1; }
+  done <<<"$keys"
+  plutil -lint -s Resources/*.lproj/*.strings
 }
 
 cases=(png_is_copied_unchanged jpg_becomes_png ordinary_image_is_ignored old_screenshot_is_ignored
-  rename_does_not_copy_again slow_write_is_copied_whole unreadable_screenshot_is_logged)
+  rename_does_not_copy_again slow_write_is_copied_whole unreadable_screenshot_is_logged
+  every_string_is_translated)
 pids=()
 for c in "${cases[@]}"; do "$c" & pids+=($!); done
 failed=0

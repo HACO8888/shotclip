@@ -1,0 +1,8 @@
+"After taking a screenshot" = "截圖後";
+"Copy immediately (no thumbnail)" = "立即複製（不顯示縮圖）";
+"Show thumbnail (copies after about 5 seconds)" = "顯示縮圖（約 5 秒後才複製）";
+"Launch at login" = "登入時自動啟動";
+"Quit ShotClip" = "結束 ShotClip";
+"Move ShotClip to the Applications folder first" = "請先把 ShotClip 拖到「應用程式」資料夾";
+"Then open it again from there." = "移過去之後再打開一次就可以了。";
+"OK" = "好";

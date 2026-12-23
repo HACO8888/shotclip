@@ -1,0 +1,33 @@
+name: 問題回報 / Bug report
+description: ShotClip 沒有照預期運作 / Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 發生什麼事？ / What happened?
+      description: 你做了什麼、預期看到什麼、實際看到什麼 / What you did, what you expected, and what you saw instead
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 截圖縮圖 / Screenshot thumbnail
+      options:
+        - 立即複製（不顯示縮圖） / Copy immediately (no thumbnail)
+        - 顯示縮圖 / Show thumbnail
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ShotClip 版本、macOS 版本和 Mac 機型 / ShotClip version, macOS version, and Mac model
+      placeholder: ShotClip 1.2.0, macOS 27.2, MacBook Air (M4)
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: 紀錄 / Log
+      description: "~/Library/Logs/shotclip.log 的最後幾行，貼上前請移除不想公開的檔名或路徑 / The last few lines of the log. Remove any file names or paths you don't want to make public"
+      render: text

@@ -22,18 +22,18 @@ It has only been tested on macOS 27 with Apple silicon. If something doesn't wor
 
 ## Choose whether to show the thumbnail
 
-While the thumbnail is on screen, macOS hasn't written the screenshot to disk yet, so ShotClip can't read it. Click the ShotClip icon in the menu bar to choose what you prefer. The menu is currently in Traditional Chinese only:
+While the thumbnail is on screen, macOS hasn't written the screenshot to disk yet, so ShotClip can't read it. Click the ShotClip icon in the menu bar to choose what you prefer. The menu follows your system language (English or Traditional Chinese):
 
 | Menu item | Ready to paste | Trade-off |
 |---|---|---|
-| 立即複製（不顯示縮圖）<br>Copy immediately, no thumbnail | In under a second | You can't drag or mark up the thumbnail |
-| 顯示縮圖（約 5 秒後才複製）<br>Show thumbnail, copy after about 5 seconds | Once the thumbnail disappears | Keeps the standard macOS behavior. Swipe the thumbnail to the right to copy sooner |
+| Copy immediately (no thumbnail) | In under a second | You can't drag or mark up the thumbnail |
+| Show thumbnail (copies after about 5 seconds) | Once the thumbnail disappears | Keeps the standard macOS behavior. Swipe the thumbnail to the right to copy sooner |
 
 Installing ShotClip doesn't change this setting. macOS shows the thumbnail by default.
 
 ## Launch at login
 
-This is turned on the first time you open the app. To turn it off, uncheck 登入時自動啟動 (Launch at login) in the menu.
+This is turned on the first time you open the app. To turn it off, uncheck Launch at login in the menu.
 
 ## What gets copied
 
@@ -44,14 +44,14 @@ This is turned on the first time you open the app. To turn it off, uncheck 登�
 
 ## Troubleshooting
 
-Check the log at `~/Library/Logs/shotclip.log` first. Its messages are in Traditional Chinese.
+Check the log at `~/Library/Logs/shotclip.log` first.
 
-- **The log says 無法讀取 (cannot read)**: in System Settings, go to Privacy & Security, then Files & Folders, and allow ShotClip. Then reopen the app.
-- **You changed where screenshots are saved**: choose 結束 ShotClip (Quit ShotClip) in the menu, then reopen the app so it picks up the new location.
+- **The log says `Cannot read`**: in System Settings, go to Privacy & Security, then Files & Folders, and allow ShotClip. Then reopen the app.
+- **You changed where screenshots are saved**: choose Quit ShotClip in the menu, then reopen the app so it picks up the new location.
 
 ## Uninstall
 
-Uncheck 登入時自動啟動 (Launch at login) in the menu, choose 結束 ShotClip (Quit ShotClip), then move the app to the Trash.
+Uncheck Launch at login in the menu, choose Quit ShotClip, then move the app to the Trash.
 
 ## How it works
 

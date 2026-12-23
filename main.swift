@@ -9,6 +9,10 @@ import ImageIO
 import ServiceManagement
 import UniformTypeIdentifiers
 
+/// 介面文字以英文為 key，翻譯放在 Resources/<語言>.lproj/Localizable.strings。
+func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
+
+/// 紀錄一律用英文，回報問題時才好對照。
 func log(_ message: String) {
     print("\(Date().formatted(.iso8601)) \(message)")
 }
@@ -50,7 +54,7 @@ final class Watcher {
         do {
             _ = try FileManager.default.contentsOfDirectory(atPath: folder)
         } catch {
-            log("無法讀取 \(folder)：\(error.localizedDescription)")
+            log("Cannot read \(folder): \(error.localizedDescription)")
         }
 
         var context = FSEventStreamContext()
@@ -69,7 +73,7 @@ final class Watcher {
         self.stream = stream
         FSEventStreamSetDispatchQueue(stream, .main)
         guard FSEventStreamStart(stream) else { return false }
-        log("監看中：\(folder)")
+        log("Watching: \(folder)")
         return true
     }
 
@@ -99,7 +103,7 @@ final class Watcher {
                     self.handle(path, previousID: id, retries: retries - 1)
                 }
             } else if access(path, R_OK) != 0 || isScreenshot(path) {
-                log("無法讀取截圖：\((path as NSString).lastPathComponent)")
+                log("Cannot read screenshot: \((path as NSString).lastPathComponent)")
             }
             return
         }
@@ -108,7 +112,7 @@ final class Watcher {
         handled[id] = Date()
         pasteboard.clearContents()
         let ok = pasteboard.setData(png, forType: .png)
-        log("\(ok ? "已複製" : "寫入剪貼簿失敗")：\((path as NSString).lastPathComponent)")
+        log("\(ok ? "Copied" : "Could not write to the clipboard"): \((path as NSString).lastPathComponent)")
     }
 
     /// macOS 會在截圖檔加上這個屬性，靠它區分截圖和資料夾裡的其他圖片。
@@ -135,9 +139,9 @@ final class Watcher {
 func setLoginItem(_ enabled: Bool) {
     do {
         if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-        log("登入時自動啟動：\(enabled ? "開啟" : "關閉")")
+        log("Launch at login: \(enabled ? "on" : "off")")
     } catch {
-        log("無法變更登入時自動啟動：\(error.localizedDescription)")
+        log("Cannot change launch at login: \(error.localizedDescription)")
     }
 }
 
@@ -152,9 +156,9 @@ func prepareApp() {
     if bundle.bundlePath.hasPrefix("/Volumes/") || bundle.bundlePath.contains("/AppTranslocation/") {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "請先把 ShotClip 拖到「應用程式」資料夾"
-        alert.informativeText = "移過去之後再打開一次就可以了。"
-        alert.addButton(withTitle: "好")
+        alert.messageText = L("Move ShotClip to the Applications folder first")
+        alert.informativeText = L("Then open it again from there.")
+        alert.addButton(withTitle: L("OK"))
         alert.runModal()
         exit(0)
     }
@@ -175,9 +179,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private static let key = "show-thumbnail" as CFString
 
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private let login = NSMenuItem(title: "登入時自動啟動", action: #selector(toggleLogin), keyEquivalent: "")
-    private let instant = NSMenuItem(title: "立即複製（不顯示縮圖）", action: #selector(hideThumbnail), keyEquivalent: "")
-    private let delayed = NSMenuItem(title: "顯示縮圖（約 5 秒後才複製）", action: #selector(showThumbnail), keyEquivalent: "")
+    private let login = NSMenuItem(title: L("Launch at login"), action: #selector(toggleLogin), keyEquivalent: "")
+    private let instant = NSMenuItem(title: L("Copy immediately (no thumbnail)"), action: #selector(hideThumbnail), keyEquivalent: "")
+    private let delayed = NSMenuItem(title: L("Show thumbnail (copies after about 5 seconds)"), action: #selector(showThumbnail), keyEquivalent: "")
 
     override init() {
         super.init()
@@ -185,12 +189,12 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             systemSymbolName: "camera.viewfinder", accessibilityDescription: "ShotClip")
         let menu = NSMenu()
         menu.delegate = self
-        menu.addItem(NSMenuItem(title: "截圖後", action: nil, keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: L("After taking a screenshot"), action: nil, keyEquivalent: ""))
         menu.addItem(instant)
         menu.addItem(delayed)
         menu.addItem(.separator())
         menu.addItem(login)
-        menu.addItem(NSMenuItem(title: "結束 ShotClip", action: #selector(quit), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: L("Quit ShotClip"), action: #selector(quit), keyEquivalent: "q"))
         for item in menu.items where item.action != nil { item.target = self }
         statusItem.menu = menu
     }
@@ -217,7 +221,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private func setThumbnail(_ shows: Bool) {
         CFPreferencesSetAppValue(Self.key, shows as CFBoolean, Self.domain)
         let ok = CFPreferencesAppSynchronize(Self.domain)
-        log(ok ? "縮圖已\(shows ? "開啟" : "關閉")" : "無法變更縮圖設定")
+        log(ok ? "Thumbnail: \(shows ? "on" : "off")" : "Cannot change the thumbnail setting")
     }
 }
 
@@ -235,7 +239,7 @@ let watcher = Watcher(
     folder: option("--watch") ?? screenshotFolder(),
     pasteboard: option("--pasteboard").map { NSPasteboard(name: .init($0)) } ?? .general)
 guard watcher.start() else {
-    log("無法啟動檔案監看")
+    log("Cannot start watching files")
     exit(1)
 }
 // 測試時會同時開好幾個，不需要圖示

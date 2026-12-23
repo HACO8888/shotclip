@@ -53,7 +53,7 @@ install() {
   stop
   mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
   cp Info.plist "$APP/Contents/Info.plist"
-  cp assets/AppIcon.icns "$APP/Contents/Resources/"
+  cp -R assets/AppIcon.icns Resources/*.lproj "$APP/Contents/Resources/"
   mv "$build/shotclip" "$BIN"
   rmdir "$build"
 
