@@ -2,9 +2,9 @@
 
 # shotclip
 
-macOS 截圖後，自動把圖片放進剪貼簿，原本的截圖檔照樣保留。
+繁體中文 | [English](README.en.md)
 
-*Copies every macOS screenshot to the clipboard while keeping the file.*
+macOS 截圖後，自動把圖片放進剪貼簿，原本的截圖檔照樣保留。
 
 macOS 內建只能選「存檔」或「進剪貼簿」其中一個，shotclip 讓兩個同時成立。它是一支 Swift 寫的選單列小程式，沒有第三方套件，也不會連網。
 
